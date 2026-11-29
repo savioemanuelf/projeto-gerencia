@@ -2,7 +2,7 @@ import unittest
 from decimal import Decimal
 
 from service import LojaService
-from service.exceptions import ProdutoAlreadyExistsError, ProdutoNotFoundError
+from service.exceptions import InvalidDataError, ProdutoAlreadyExistsError, ProdutoNotFoundError
 
 
 class LojaServiceTestCase(unittest.TestCase):
@@ -69,6 +69,12 @@ class TestSaidaEstoque(LojaServiceTestCase):
 
         self.assertEqual(self.service.remove_estoque(123, 8), -3)
         self.assertEqual(self.service.get_estoque(123), -3)
+
+    def test_remove_estoque_rejeita_quantidade_zero(self):
+        self.service.create_produto(123, Decimal("59.90"))
+
+        with self.assertRaises(InvalidDataError):
+            self.service.remove_estoque(123, 0)
 
 
 class TestVenda(LojaServiceTestCase):
