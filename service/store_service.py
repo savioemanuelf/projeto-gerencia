@@ -20,7 +20,7 @@ class LojaService:
         if self.repository.exists(codigo):
             raise ProdutoAlreadyExistsError(codigo)
 
-        produto = Produto(codigo=codigo, preco=preco, estoque=1)
+        produto = Produto(codigo=codigo, preco=preco, estoque=0)
         self.repository.save(produto)
         return produto
 
