@@ -1,0 +1,56 @@
+name: Release Candidate Validation
+
+on:
+  push:
+    tags:
+      - "rc-[0-9]+.[0-9]+.[0-9]+"
+
+jobs:
+  check-release-branch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Verificar se tag aponta para um commit de release/**
+        run: git branch -r --contains "$GITHUB_REF_NAME" | grep -q 'origin/release/'
+
+  build-test-quality:
+    needs: check-release-branch
+    runs-on: ubuntu-latest
+    env:
+      QUALITY_FILE: quality-${{ github.ref_name }}.txt
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Configurar python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+
+      - name: Build
+        run: python -m compileall -q service api cli tests
+
+      - name: Verifica se a aplicação carrega
+        run: python -c "import api.main"
+
+      - name: Testes unitários
+        run: python -m unittest discover -s tests -t . -v
+
+      - name: Análise estática com pylint
+        if: ${{ !cancelled() }}
+        run: pylint service api cli tests --exit-zero > "$QUALITY_FILE"
+
+      - name: Publica saída do pylint
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.QUALITY_FILE }}
+          path: ${{ env.QUALITY_FILE }}
