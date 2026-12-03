@@ -9,7 +9,7 @@ from service import (
     ProdutoNotFoundError,
 )
 
-app = FastAPI(title="Loja - Controle de Produtos e Estoque")
+app = FastAPI(title="Loja - Controle de Produtos e Estoque", version="1.0.0")
 app.include_router(router)
 
 
