@@ -2,7 +2,12 @@ import unittest
 from decimal import Decimal
 
 from service import LojaService
-from service.exceptions import InvalidDataError, ProdutoAlreadyExistsError, ProdutoNotFoundError
+from service.exceptions import (
+    EstoqueInsuficienteError,
+    InvalidDataError,
+    ProdutoAlreadyExistsError,
+    ProdutoNotFoundError,
+)
 
 
 class LojaServiceTestCase(unittest.TestCase):
@@ -63,12 +68,21 @@ class TestSaidaEstoque(LojaServiceTestCase):
         with self.assertRaises(ProdutoNotFoundError):
             self.service.remove_estoque(999, 1)
 
-    def test_remove_estoque_maior_que_estoque_deixa_negativo(self):
+    def test_remove_estoque_maior_que_estoque_rejeita_sem_alterar(self):
         self.service.create_produto(123, Decimal("59.90"))
         self.service.add_estoque(123, 5)
 
-        self.assertEqual(self.service.remove_estoque(123, 8), -3)
-        self.assertEqual(self.service.get_estoque(123), -3)
+        with self.assertRaises(EstoqueInsuficienteError) as contexto:
+            self.service.remove_estoque(123, 8)
+
+        self.assertEqual(str(contexto.exception), "Estoque insuficiente para o produto 123")
+        self.assertEqual(self.service.get_estoque(123), 5)
+
+    def test_remove_estoque_igual_ao_estoque_zera(self):
+        self.service.create_produto(123, Decimal("59.90"))
+        self.service.add_estoque(123, 5)
+
+        self.assertEqual(self.service.remove_estoque(123, 5), 0)
 
     def test_remove_estoque_rejeita_quantidade_zero(self):
         self.service.create_produto(123, Decimal("59.90"))
@@ -100,6 +114,20 @@ class TestVenda(LojaServiceTestCase):
 
         self.assertEqual(self.service.get_estoque(123), 15)
         self.assertEqual(self.service.get_estoque(456), 8)
+
+    def test_create_venda_estoque_insuficiente_nao_altera_estoque(self):
+        with self.assertRaises(EstoqueInsuficienteError) as contexto:
+            self.service.create_venda([(123, 2), (456, 9)])
+
+        self.assertEqual(str(contexto.exception), "Estoque insuficiente para o produto 456")
+        self.assertEqual(self.service.get_estoque(123), 15)
+        self.assertEqual(self.service.get_estoque(456), 8)
+
+    def test_create_venda_soma_itens_do_mesmo_produto(self):
+        with self.assertRaises(EstoqueInsuficienteError):
+            self.service.create_venda([(123, 10), (123, 6)])
+
+        self.assertEqual(self.service.get_estoque(123), 15)
 
 
 if __name__ == "__main__":
