@@ -1,5 +1,6 @@
 from service.exceptions import (
     DomainError,
+    EstoqueInsuficienteError,
     InvalidDataError,
     ProdutoAlreadyExistsError,
     ProdutoNotFoundError,
@@ -10,6 +11,7 @@ from service.store_service import LojaService
 
 __all__ = [
     "DomainError",
+    "EstoqueInsuficienteError",
     "InvalidDataError",
     "LojaService",
     "Produto",
