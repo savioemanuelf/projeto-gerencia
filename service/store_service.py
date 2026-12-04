@@ -139,6 +139,6 @@ class LojaService:
         if not isinstance(preco, (Decimal, int, float)) or isinstance(preco, bool):
             raise InvalidDataError("Preço deve ser um número")
         preco = Decimal(str(preco))
-        if not preco.is_finite() or preco <= 0:
-            raise InvalidDataError("Preço deve ser maior que zero")
+        if not preco.is_finite() or preco < 0:
+            raise InvalidDataError("Preço não pode ser negativo")
         return preco
