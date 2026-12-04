@@ -8,6 +8,7 @@ class StrictSchema(BaseModel):
 class ProdutoCreateRequest(StrictSchema):
     codigo: int
     preco: float
+    tipo: str = "NORMAL"
 
 
 class QuantidadeRequest(StrictSchema):
@@ -18,6 +19,8 @@ class ProdutoResponse(BaseModel):
     codigo: int
     preco: float
     estoque: int
+    tipo: str
+    pontuacao: int | None = None
 
 
 class EstoqueResponse(BaseModel):
