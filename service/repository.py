@@ -13,3 +13,6 @@ class ProdutoRepository:
 
     def save(self, produto: Produto) -> None:
         self._produtos[produto.codigo] = produto
+
+    def get_all(self) -> list[Produto]:
+        return list(self._produtos.values())

@@ -88,6 +88,17 @@ def realizar_venda(client: httpx.Client) -> None:
     _exibir_resposta(response)
 
 
+def reajustar_importados(client: httpx.Client) -> None:
+    try:
+        taxa = float(input("Taxa de reajuste (%): ").strip())
+    except ValueError:
+        print("Erro: taxa deve ser numérica.")
+        return
+
+    response = client.put("/loja/produto/reajuste", json={"taxa": taxa})
+    _exibir_resposta(response)
+
+
 def main() -> None:
     with httpx.Client(base_url=API_URL, timeout=10.0) as client:
         while True:
@@ -97,6 +108,7 @@ def main() -> None:
             print("3 - Entrada de Estoque")
             print("4 - Saída de Estoque")
             print("5 - Realizar Venda")
+            print("6 - Reajustar Preço dos Importados")
             print("0 - Sair")
 
             opcao = input("> ").strip()
@@ -112,6 +124,8 @@ def main() -> None:
                     saida_estoque(client)
                 elif opcao == "5":
                     realizar_venda(client)
+                elif opcao == "6":
+                    reajustar_importados(client)
                 elif opcao == "0":
                     print("Obrigado por visitar a nossa loja!")
                     break

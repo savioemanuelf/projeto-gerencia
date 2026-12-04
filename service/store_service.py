@@ -6,7 +6,7 @@ from service.exceptions import (
     ProdutoAlreadyExistsError,
     ProdutoNotFoundError,
 )
-from service.models import PRODUTO_CLASSES, Produto, TipoProduto
+from service.models import PRODUTO_CLASSES, Produto, ProdutoImportado, TipoProduto
 from service.repository import ProdutoRepository
 
 
@@ -85,6 +85,14 @@ class LojaService:
 
         return {"total": total, "itens": resultado}
 
+    def apply_reajuste(self, taxa: Decimal | int | float) -> list[ProdutoImportado]:
+        taxa = self._parse_taxa(taxa)
+        importados = [p for p in self.repository.get_all() if isinstance(p, ProdutoImportado)]
+        for produto in importados:
+            produto.apply_reajuste(taxa)
+            self.repository.save(produto)
+        return importados
+
     def _get_produto(self, codigo: int) -> Produto:
         self._validate_codigo(codigo)
         produto = self.repository.get(codigo)
@@ -116,6 +124,15 @@ class LojaService:
         except ValueError:
             tipos = ", ".join(t.value for t in TipoProduto)
             raise InvalidDataError(f"Tipo deve ser um destes: {tipos}") from None
+
+    @staticmethod
+    def _parse_taxa(taxa: Decimal | int | float) -> Decimal:
+        if not isinstance(taxa, (Decimal, int, float)) or isinstance(taxa, bool):
+            raise InvalidDataError("Taxa deve ser um número")
+        taxa = Decimal(str(taxa))
+        if not taxa.is_finite() or taxa <= -100:
+            raise InvalidDataError("Taxa deve ser maior que -100")
+        return taxa
 
     @staticmethod
     def _parse_preco(preco: Decimal | int | float) -> Decimal:

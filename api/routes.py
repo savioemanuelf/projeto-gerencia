@@ -9,6 +9,7 @@ from api.schemas import (
     QuantidadeRequest,
     VendaRequest,
     VendaResponse,
+    ReajusteRequest,
 )
 from service import LojaService, Produto
 
@@ -68,6 +69,19 @@ def create_venda(
             for i in venda["itens"]
         ],
     )
+
+
+@router.put(
+    "/produto/reajuste",
+    response_model=list[ProdutoResponse],
+    response_model_exclude_none=True,
+)
+def apply_reajuste(
+    request: ReajusteRequest,
+    service: LojaService = Depends(get_loja_service),
+):
+    produtos = service.apply_reajuste(request.taxa)
+    return [_to_produto_response(produto) for produto in produtos]
 
 
 def _to_produto_response(produto: Produto) -> ProdutoResponse:

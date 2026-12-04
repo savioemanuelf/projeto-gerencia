@@ -11,6 +11,10 @@ class ProdutoCreateRequest(StrictSchema):
     tipo: str = "NORMAL"
 
 
+class ReajusteRequest(StrictSchema):
+    taxa: float
+
+
 class QuantidadeRequest(StrictSchema):
     quantidade: int
 
