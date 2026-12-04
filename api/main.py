@@ -4,6 +4,7 @@ from fastapi.responses import JSONResponse
 
 from api.routes import router
 from service import (
+    EstoqueInsuficienteError,
     InvalidDataError,
     ProdutoAlreadyExistsError,
     ProdutoNotFoundError,
@@ -31,4 +32,9 @@ async def handle_produto_not_found(request: Request, exc: ProdutoNotFoundError):
 
 @app.exception_handler(ProdutoAlreadyExistsError)
 async def handle_produto_already_exists(request: Request, exc: ProdutoAlreadyExistsError):
+    return JSONResponse(status_code=409, content={"erro": str(exc)})
+
+
+@app.exception_handler(EstoqueInsuficienteError)
+async def handle_estoque_insuficiente(request: Request, exc: EstoqueInsuficienteError):
     return JSONResponse(status_code=409, content={"erro": str(exc)})

@@ -20,3 +20,11 @@ class ProdutoAlreadyExistsError(DomainError):
     def __init__(self, codigo: int):
         self.codigo = codigo
         super().__init__(f"Produto {codigo} já cadastrado")
+
+
+class EstoqueInsuficienteError(DomainError):
+    """A quantidade pedida é maior que o estoque do produto"""
+
+    def __init__(self, codigo: int):
+        self.codigo = codigo
+        super().__init__(f"Estoque insuficiente para o produto {codigo}")
