@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from service.exceptions import (
+    EstoqueInsuficienteError,
     InvalidDataError,
     ProdutoAlreadyExistsError,
     ProdutoNotFoundError,
@@ -43,6 +44,7 @@ class LojaService:
     def remove_estoque(self, codigo: int, quantidade: int) -> int:
         self._validate_quantidade(quantidade)
         produto = self._get_produto(codigo)
+        self._ensure_estoque(produto, quantidade)
         produto.estoque -= quantidade
         self.repository.save(produto)
         return produto.estoque
@@ -52,9 +54,14 @@ class LojaService:
             raise InvalidDataError("A venda deve ter pelo menos um item")
 
         produtos = {}
+        quantidades = {}
         for codigo, quantidade in itens:
             self._validate_quantidade(quantidade)
             produtos[codigo] = self._get_produto(codigo)
+            quantidades[codigo] = quantidades.get(codigo, 0) + quantidade
+
+        for codigo, quantidade in quantidades.items():
+            self._ensure_estoque(produtos[codigo], quantidade)
 
         resultado = []
         total = Decimal("0")
@@ -81,6 +88,11 @@ class LojaService:
         if produto is None:
             raise ProdutoNotFoundError(codigo)
         return produto
+
+    @staticmethod
+    def _ensure_estoque(produto: Produto, quantidade: int) -> None:
+        if quantidade > produto.estoque:
+            raise EstoqueInsuficienteError(produto.codigo)
 
     @staticmethod
     def _validate_codigo(codigo: int) -> None:
