@@ -30,6 +30,18 @@ class TestCadastrarProduto(LojaServiceTestCase):
         with self.assertRaises(ProdutoAlreadyExistsError):
             self.service.create_produto(123, Decimal("10.00"))
 
+    def test_create_produto_aceita_preco_zero(self):
+        produto = self.service.create_produto(123, Decimal("0"))
+        self.assertEqual(produto.preco, Decimal("0"))
+        self.assertEqual(self.service.get_estoque(123), 0)
+
+    def test_create_produto_rejeita_preco_negativo(self):
+        with self.assertRaises(InvalidDataError) as contexto:
+            self.service.create_produto(123, Decimal("-1.00"))
+        self.assertEqual(str(contexto.exception), "Preço não pode ser negativo")
+        with self.assertRaises(ProdutoNotFoundError):
+            self.service.get_estoque(123)
+
 
 class TestConsultarEstoque(LojaServiceTestCase):
     def test_get_estoque_retorna_estoque_correto(self):
@@ -54,6 +66,15 @@ class TestEntradaEstoque(LojaServiceTestCase):
     def test_add_estoque_produto_inexistente(self):
         with self.assertRaises(ProdutoNotFoundError):
             self.service.add_estoque(999, 10)
+
+    def test_add_estoque_rejeita_quantidade_zero_ou_negativa(self):
+        self.service.create_produto(123, Decimal("59.90"))
+        self.service.add_estoque(123, 5)
+        for quantidade in (0, -3):
+            with self.subTest(quantidade=quantidade):
+                with self.assertRaises(InvalidDataError):
+                    self.service.add_estoque(123, quantidade)
+        self.assertEqual(self.service.get_estoque(123), 5)
 
 
 class TestSaidaEstoque(LojaServiceTestCase):
@@ -84,11 +105,14 @@ class TestSaidaEstoque(LojaServiceTestCase):
 
         self.assertEqual(self.service.remove_estoque(123, 5), 0)
 
-    def test_remove_estoque_rejeita_quantidade_zero(self):
+    def test_remove_estoque_rejeita_quantidade_zero_ou_negativa(self):
         self.service.create_produto(123, Decimal("59.90"))
-
-        with self.assertRaises(InvalidDataError):
-            self.service.remove_estoque(123, 0)
+        self.service.add_estoque(123, 5)
+        for quantidade in (0, -3):
+            with self.subTest(quantidade=quantidade):
+                with self.assertRaises(InvalidDataError):
+                    self.service.remove_estoque(123, quantidade)
+        self.assertEqual(self.service.get_estoque(123), 5)
 
 
 class TestVenda(LojaServiceTestCase):
@@ -128,6 +152,14 @@ class TestVenda(LojaServiceTestCase):
             self.service.create_venda([(123, 10), (123, 6)])
 
         self.assertEqual(self.service.get_estoque(123), 15)
+
+    def test_create_venda_rejeita_quantidade_zero_ou_negativa(self):
+        for quantidade in (0, -3):
+            with self.subTest(quantidade=quantidade):
+                with self.assertRaises(InvalidDataError):
+                    self.service.create_venda([(123, 2), (456, quantidade)])
+        self.assertEqual(self.service.get_estoque(123), 15)
+        self.assertEqual(self.service.get_estoque(456), 8)
 
 
 if __name__ == "__main__":
