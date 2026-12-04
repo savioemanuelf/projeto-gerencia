@@ -80,6 +80,9 @@ class LojaService:
                 }
             )
 
+        for codigo, quantidade in quantidades.items():
+            produtos[codigo].register_venda(quantidade)
+
         return {"total": total, "itens": resultado}
 
     def _get_produto(self, codigo: int) -> Produto:
