@@ -10,18 +10,18 @@ from api.schemas import (
     VendaRequest,
     VendaResponse,
 )
-from service import LojaService
+from service import LojaService, Produto
 
 router = APIRouter(prefix="/loja")
 
 
-@router.post("/produto", status_code=status.HTTP_201_CREATED, response_model=ProdutoResponse)
+@router.post("/produto", status_code=status.HTTP_201_CREATED, response_model=ProdutoResponse, response_model_exclude_none=True)
 def create_produto(
     request: ProdutoCreateRequest,
     service: LojaService = Depends(get_loja_service),
 ):
-    produto = service.create_produto(request.codigo, request.preco)
-    return ProdutoResponse(codigo=produto.codigo, preco=float(produto.preco), estoque=produto.estoque)
+    produto = service.create_produto(request.codigo, request.preco, request.tipo)
+    return _to_produto_response(produto)
 
 
 @router.get("/produto/{codigo}/estoque", response_model=EstoqueResponse)
@@ -67,4 +67,14 @@ def create_venda(
             )
             for i in venda["itens"]
         ],
+    )
+
+
+def _to_produto_response(produto: Produto) -> ProdutoResponse:
+    return ProdutoResponse(
+        codigo=produto.codigo,
+        preco=float(produto.preco),
+        estoque=produto.estoque,
+        tipo=produto.tipo.value,
+        pontuacao=getattr(produto, "pontuacao", None),
     )

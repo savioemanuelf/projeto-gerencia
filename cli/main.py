@@ -24,7 +24,9 @@ def cadastrar_produto(client: httpx.Client) -> None:
         print("Erro: código deve ser inteiro e preço deve ser numérico.")
         return
 
-    response = client.post("/loja/produto", json={"codigo": codigo, "preco": preco})
+    tipo = input("Tipo do produto (Enter NORMAL): ").strip().upper() or "NORMAL"
+    body = {"codigo": codigo, "preco": preco, "tipo": tipo}
+    response = client.post("/loja/produto", json=body)
     _exibir_resposta(response)
 
 

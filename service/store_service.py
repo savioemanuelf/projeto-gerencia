@@ -5,7 +5,7 @@ from service.exceptions import (
     ProdutoAlreadyExistsError,
     ProdutoNotFoundError,
 )
-from service.models import Produto
+from service.models import PRODUTO_CLASSES, Produto, TipoProduto
 from service.repository import ProdutoRepository
 
 
@@ -13,14 +13,20 @@ class LojaService:
     def __init__(self, repository: ProdutoRepository | None = None):
         self.repository = repository or ProdutoRepository()
 
-    def create_produto(self, codigo: int, preco: Decimal | int | float) -> Produto:
+    def create_produto(
+        self,
+        codigo: int,
+        preco: Decimal | int | float,
+        tipo: TipoProduto | str = TipoProduto.NORMAL,
+    ) -> Produto:
         self._validate_codigo(codigo)
         preco = self._parse_preco(preco)
+        tipo = self._parse_tipo(tipo)
 
         if self.repository.exists(codigo):
             raise ProdutoAlreadyExistsError(codigo)
 
-        produto = Produto(codigo=codigo, preco=preco, estoque=0)
+        produto = PRODUTO_CLASSES[tipo](codigo=codigo, preco=preco)
         self.repository.save(produto)
         return produto
 
@@ -87,6 +93,14 @@ class LojaService:
             raise InvalidDataError("Quantidade deve ser um número inteiro")
         if quantidade <= 0:
             raise InvalidDataError("Quantidade deve ser maior que zero")
+
+    @staticmethod
+    def _parse_tipo(tipo: TipoProduto | str) -> TipoProduto:
+        try:
+            return TipoProduto(tipo)
+        except ValueError:
+            tipos = ", ".join(t.value for t in TipoProduto)
+            raise InvalidDataError(f"Tipo deve ser um destes: {tipos}") from None
 
     @staticmethod
     def _parse_preco(preco: Decimal | int | float) -> Decimal:
