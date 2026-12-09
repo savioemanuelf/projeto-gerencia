@@ -1,0 +1,44 @@
+name: Production Validation
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  production-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verificar se a origem é release/* ou hotfix/*
+        run: echo "$GITHUB_HEAD_REF" | grep -E '^(release|hotfix)/'
+
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Configurar python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+
+      - name: Build
+        run: python -m compileall -q service api cli tests
+
+      - name: Verifica se a aplicação carrega
+        run: python -c "import api.main"
+
+      - name: Testes unitários
+        run: python -m unittest discover -s tests -t . -v
+
+      - name: build da imagem docker
+        run: docker build -t loja-api .
+
+      - name: iniciar container
+        run: |
+          docker run -d -p 8000:8000 loja-api
+          curl -sf --retry 10 --retry-all-errors --retry-delay 1 http://localhost:8000/docs > /dev/null
+
+      - name: testes da API
+        run: python -m unittest discover -s api_tests -v
