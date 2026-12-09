@@ -25,7 +25,7 @@ class TestCadastrarProdutoApi(LojaApiTestCase):
     def test_post_produto_retorna_201(self):
         response = self.client.post("/loja/produto", json={"codigo": 1001, "preco": 59.90})
 
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, 201)
         self.assertEqual(response.json()["codigo"], 1001)
         self.assertEqual(response.json()["estoque"], 0)
 
