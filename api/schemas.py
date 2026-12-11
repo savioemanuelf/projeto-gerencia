@@ -9,6 +9,7 @@ class ProdutoCreateRequest(StrictSchema):
     codigo: int
     preco: float
     tipo: str = "NORMAL"
+    estoque: int = 0
 
 
 class ReajusteRequest(StrictSchema):

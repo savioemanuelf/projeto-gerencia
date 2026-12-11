@@ -25,7 +25,13 @@ def cadastrar_produto(client: httpx.Client) -> None:
         return
 
     tipo = input("Tipo do produto (Enter NORMAL): ").strip().upper() or "NORMAL"
-    body = {"codigo": codigo, "preco": preco, "tipo": tipo}
+    try:
+        estoque = int(input("Estoque inicial (Enter 0): ").strip() or 0)
+    except ValueError:
+        print("Erro: estoque inicial deve ser um número inteiro.")
+        return
+
+    body = {"codigo": codigo, "preco": preco, "tipo": tipo, "estoque": estoque}
     response = client.post("/loja/produto", json=body)
     _exibir_resposta(response)
 
