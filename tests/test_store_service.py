@@ -161,6 +161,11 @@ class TestVenda(LojaServiceTestCase):
         self.assertEqual(self.service.get_estoque(123), 15)
         self.assertEqual(self.service.get_estoque(456), 8)
 
+    def test_create_venda_produto_repetido_acima_do_estoque_nao_altera_estoque(self):
+           with self.assertRaises(EstoqueInsuficienteError) as contexto:
+               self.service.create_venda([(456, 5), (456, 5)])
+           self.assertEqual(str(contexto.exception), "Estoque insuficiente para o produto 456")
+           self.assertEqual(self.service.get_estoque(456), 8)
 
 if __name__ == "__main__":
     unittest.main()
