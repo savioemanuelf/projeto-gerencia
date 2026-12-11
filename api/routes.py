@@ -21,7 +21,7 @@ def create_produto(
     request: ProdutoCreateRequest,
     service: LojaService = Depends(get_loja_service),
 ):
-    produto = service.create_produto(request.codigo, request.preco, request.tipo)
+    produto = service.create_produto(request.codigo, request.preco, request.tipo, request.estoque)
     return _to_produto_response(produto)
 
 

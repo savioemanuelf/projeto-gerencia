@@ -19,15 +19,17 @@ class LojaService:
         codigo: int,
         preco: Decimal | int | float,
         tipo: TipoProduto | str = TipoProduto.NORMAL,
+        estoque: int = 0,
     ) -> Produto:
         self._validate_codigo(codigo)
         preco = self._parse_preco(preco)
         tipo = self._parse_tipo(tipo)
+        self._validate_estoque_inicial(estoque)
 
         if self.repository.exists(codigo):
             raise ProdutoAlreadyExistsError(codigo)
 
-        produto = PRODUTO_CLASSES[tipo](codigo=codigo, preco=preco)
+        produto = PRODUTO_CLASSES[tipo](codigo=codigo, preco=preco, estoque=estoque)
         self.repository.save(produto)
         return produto
 
@@ -116,6 +118,13 @@ class LojaService:
             raise InvalidDataError("Quantidade deve ser um número inteiro")
         if quantidade <= 0:
             raise InvalidDataError("Quantidade deve ser maior que zero")
+
+    @staticmethod
+    def _validate_estoque_inicial(estoque: int) -> None:
+        if not isinstance(estoque, int) or isinstance(estoque, bool):
+            raise InvalidDataError("Estoque inicial deve ser um número inteiro")
+        if estoque < 0:
+            raise InvalidDataError("Estoque inicial não pode ser negativo")
 
     @staticmethod
     def _parse_tipo(tipo: TipoProduto | str) -> TipoProduto:
