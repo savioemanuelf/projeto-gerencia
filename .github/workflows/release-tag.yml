@@ -1,0 +1,43 @@
+name: Release Tag
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  tag-release:
+    if: github.event.pull_request.merged == true && 
+        (startsWith(github.head_ref, 'release/') || 
+        startsWith(github.head_ref, 'hotfix/'))
+
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Criar e publicar tag
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          LAST=$(git tag -l 'rel-*' --sort=-v:refname | grep -E '^rel-[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1)
+
+          if [ -z "$LAST" ]; then
+            NEW="rel-1.0.0"
+          else
+            IFS=. read -r X Y Z <<< "${LAST#rel-}"
+            if [[ "$HEAD_REF" == hotfix/* ]]; then
+              NEW="rel-$X.$Y.$((Z + 1))"
+            else
+              NEW="rel-$X.$((Y + 1)).0"
+            fi
+          fi
+
+          git tag "$NEW" "$MERGE_SHA"
+          git push origin "$NEW"
