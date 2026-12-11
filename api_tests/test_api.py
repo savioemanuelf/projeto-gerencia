@@ -116,6 +116,15 @@ class TestVendaApi(LojaApiTestCase):
         self.assertEqual(response.status_code, 409)
         self.assertEqual(self.client.get("/loja/produto/5003/estoque").json()["estoque"], 3)
 
+    def test_post_venda_produto_repetido_acima_do_estoque_retorna_409(self):
+        self.create_produto(5004, estoque=8)
+        response = self.client.post(
+            "/loja/venda",
+            json={"itens": [{"codigo": 5004, "quantidade": 5}, {"codigo": 5004, "quantidade": 5}]},
+        )
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json(), {"erro": "Estoque insuficiente para o produto 5004"})
+        self.assertEqual(self.client.get("/loja/produto/5004/estoque").json()["estoque"], 8)
 
 if __name__ == "__main__":
     unittest.main()
